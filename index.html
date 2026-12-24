@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Қаржы есебі</title>
+<meta name="claude:search" content="Теңгемен жеке қаржы есебі. Табыс пен шығын енгізіледі, таза пайда пайызбен қорларға бөлінеді. Телефонға арналған қараңғы дизайн.">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;--bg:#0d1420;--card:#172233;--line:#27364d;--text:#eef3fa;--dim:#8fa1bb;--up:#3ddc97;--down:#ff7a7a;--car:#ffb443;--loan:#ff6f91;--save:#3ddc97;--me:#6aa8ff;--wallet:#c3a6ff;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit;margin:0;padding:0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
+main{max-width:480px;margin:0 auto;padding:16px 16px 100px}
+h1{font-size:15px;font-weight:500;color:var(--dim)}
+h2{font-size:17px;margin:22px 0 10px}
+.total{font-size:42px;font-weight:800;letter-spacing:-.02em;margin:2px 0 12px}
+.bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line);gap:2px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.fund,.box{background:var(--card);border-radius:16px;padding:14px}
+.fund{border-top:3px solid var(--c)}
+.fund:last-child{grid-column:1/-1}
+.fund b{display:block;font-size:21px;margin-top:4px}
+small{color:var(--dim);font-size:13px}
+.row{display:flex;justify-content:space-between;gap:8px;padding:5px 0}
+.up{color:var(--up)}.down{color:var(--down)}
+label{display:block;margin:12px 0 4px;color:var(--dim);font-size:14px}
+input,select,textarea{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit}
+textarea{height:90px;font-size:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:13px;background:var(--line);color:var(--text)}
+.main{width:100%;margin-top:16px;background:var(--up);color:#06251a;font-weight:700}
+.wide{width:100%;margin-top:10px}
+.preview{margin-top:12px;font-size:14px}
+.op{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.op div{min-width:0;overflow-wrap:anywhere}
+.op button{padding:6px 10px;font-size:13px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;background:none;color:var(--dim);font-size:13px;padding:12px 2px}
+nav button.on{background:var(--line);color:var(--text);font-weight:600}
+section{display:none}section.on{display:block}
+#msg{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:448px;margin:auto;background:var(--text);color:var(--bg);padding:12px;border-radius:12px;text-align:center;display:none}
+</style>
+</head>
+<body>
+<main>
+<section id="home" class="on">
+  <h1>Барлық қордағы ақша</h1>
+  <div class="total" id="total"></div>
+  <div class="bar" id="bar"></div>
+  <div class="grid" id="funds"></div>
+  <h2>Бүгін</h2><div class="box" id="day"></div>
+  <h2>Осы ай</h2><div class="box" id="month"></div>
+  <h2>Операциялар</h2><div id="list"></div>
+</section>
+
+<section id="income">
+  <h2>Табыс қосу</h2>
+  <label for="src">Табыс көзі</label>
+  <select id="src"><option>Таксовка</option><option>Жалақы</option><option>Басқа</option></select>
+  <label for="gross">Түскен ақша, ₸</label>
+  <input id="gross" inputmode="numeric" placeholder="0">
+  <label for="fee">Комиссия (₸ немесе %, мыс. 15%)</label>
+  <input id="fee" placeholder="0">
+  <div class="two">
+    <div><label for="fuel">Бензин</label><input id="fuel" inputmode="numeric" placeholder="0"></div>
+    <div><label for="food">Тамақ</label><input id="food" inputmode="numeric" placeholder="0"></div>
+    <div><label for="drink">Сусын</label><input id="drink" inputmode="numeric" placeholder="0"></div>
+    <div><label for="smoke">Темекі</label><input id="smoke" inputmode="numeric" placeholder="0"></div>
+  </div>
+  <div class="box preview" id="preview"></div>
+  <button class="main" id="addIn">Табысты сақтау</button>
+</section>
+
+<section id="expense">
+  <h2>Шығын қосу</h2>
+  <label for="from">Қайдан алынды</label><select id="from"></select>
+  <label for="sum">Сома, ₸</label><input id="sum" inputmode="numeric" placeholder="0">
+  <label for="note">Не үшін</label><input id="note" placeholder="мыс. май ауыстыру" maxlength="60">
+  <button class="main" id="addOut">Шығынды сақтау</button>
+  <h2>Ақша ауыстыру</h2>
+  <small>Қалтаға ақша салу немесе қор арасында ауыстыру. Шығынға саналмайды.</small>
+  <div class="two">
+    <div><label for="tFrom">Қайдан</label><select id="tFrom"></select></div>
+    <div><label for="tTo">Қайда</label><select id="tTo"></select></div>
+  </div>
+  <label for="tSum">Сома, ₸</label><input id="tSum" inputmode="numeric" placeholder="0">
+  <button class="wide" id="addTr">Ауыстыру</button>
+</section>
+
+<section id="settings">
+  <h2>Бөлу пайыздары</h2>
+  <div class="two" id="pcts"></div>
+  <button class="main" id="savePct">Пайыздарды сақтау</button>
+  <small>Жаңа пайыздар келесі табыстардан бастап қолданылады.</small>
+  <h2>Сақтық көшірме</h2>
+  <small>Дерек телефонда екі жерде тұрады (localStorage және IndexedDB), бірақ Safari екеуін бірге өшіруі мүмкін. Нағыз қорғаныс: файлға бэкап.</small>
+  <button class="main" id="fileExp">Бэкап (Файлға сақтау)</button>
+  <button class="wide" id="fileImp">Қалпына келтіру (Файлдан жүктеу)</button>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+  <button class="wide down" id="fileOk" hidden></button>
+  <details style="margin-top:14px"><summary><small>Файл жұмыс істемесе: мәтінмен көшіру</small></summary>
+  <textarea id="backup" placeholder="Қалпына келтіру үшін көшірмені осында қой"></textarea>
+  <button class="wide" id="exp">Мәтінді көшіру</button>
+  <button class="wide" id="imp">Мәтіннен қалпына келтіру</button>
+  </details>
+</section>
+</main>
+<div id="msg" role="status"></div>
+<nav>
+  <button data-tab="home" class="on">Басты</button>
+  <button data-tab="income">+ Табыс</button>
+  <button data-tab="expense">− Шығын</button>
+  <button data-tab="settings">Баптау</button>
+</nav>
+<script>
+const KEY='qarzhy-v1';
+const F={car:'Машина жөндеу',loan:'Кредит',save:'Жинақ',me:'Өзіме',wallet:'Күнделікті қалта'};
+const P=['car','loan','save','me'];
+const COST=['fuel','food','drink','smoke'];
+const $=id=>document.getElementById(id);
+let S={pct:{car:15,loan:30,save:20,me:35},ops:[]},broken=false;
+const valid=d=>!!(d&&d.pct&&Array.isArray(d.ops)&&P.every(k=>Number.isFinite(d.pct[k]))&&d.ops.every(o=>o&&Number.isFinite(o.id)&&Number.isFinite(o.amount)&&typeof o.d==='string'&&(
+  o.type==='in'?o.split&&Number.isFinite(o.net)&&Object.keys(F).every(k=>Number.isFinite(o.split[k]||0)):
+  o.type==='out'?o.from in F:o.type==='tr'&&o.from in F&&o.to in F)));
+let db=null,ready=false,hasLocal=false;
+try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);if(valid(d)){S=d;hasLocal=true}else broken=true}}catch(e){broken=true}
+
+const num=v=>Math.round(Number(String(v).replace(/[^\d.,]/g,'').replace(',','.'))||0);
+const fmt=n=>Math.round(n).toLocaleString('ru-RU')+' ₸';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+let timer;
+function toast(t){$('msg').textContent=t;$('msg').style.display='block';clearTimeout(timer);timer=setTimeout(()=>$('msg').style.display='none',2800)}
+function openDB(){
+  return new Promise(res=>{
+    setTimeout(()=>res(null),3000);
+    try{
+      const q=indexedDB.open('qarzhy',1);
+      q.onupgradeneeded=()=>q.result.createObjectStore('kv');
+      q.onsuccess=()=>res(q.result);
+      q.onerror=()=>res(null);
+    }catch(e){res(null)}
+  });
+}
+function idbGet(){
+  return new Promise(res=>{
+    try{const q=db.transaction('kv').objectStore('kv').get(KEY);q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}
+  });
+}
+function idbPut(){
+  if(!db)return false;
+  try{
+    const t=db.transaction('kv','readwrite');
+    t.objectStore('kv').put(JSON.parse(JSON.stringify(S)),KEY);
+    t.onabort=()=>toast('IndexedDB-ге сақталмады. Файлға бэкап жаса.');
+    return true;
+  }catch(e){return false}
+}
+function save(){
+  if(!ready){toast('Дерек жүктеліп жатыр, сәл күт');return false}
+  if(broken){toast('Ескі дерек оқылмады, сақталмайды. Бэкаптан қалпына келтір.');return false}
+  S.t=Date.now();
+  let ok=false;
+  try{localStorage.setItem(KEY,JSON.stringify(S));ok=true}catch(e){}
+  if(idbPut())ok=true;
+  if(!ok)toast('Сақталмады: браузер жадты бұғаттап тұр');
+  return ok;
+}
+async function load(){
+  db=await openDB();
+  const d=db&&await idbGet();
+  if(valid(d)&&(!hasLocal||(d.t||0)>(S.t||0))){S=d;broken=false}
+  ready=true;
+  if(broken)toast('Сақталған деректі оқу мүмкін болмады');
+  else{
+    if(hasLocal||S.ops.length){idbPut();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+  }
+  fillPct();render();
+  try{navigator.storage.persist()}catch(e){}
+}
+function balances(){
+  const b={car:0,loan:0,save:0,me:0,wallet:0};
+  for(const o of S.ops){
+    if(o.type==='in')for(const k in b)b[k]+=o.split[k]||0;
+    else{b[o.from]-=o.amount;if(o.type==='tr')b[o.to]+=o.amount}
+  }
+  return b;
+}
+function split(net){
+  const s={car:0,loan:0,save:0,me:0,wallet:0};
+  if(net<=0){s.wallet=net;return s}
+  let left=net;
+  P.forEach(k=>{s[k]=Math.floor(net*S.pct[k]/100);left-=s[k]});
+  const last=[...P].reverse().find(k=>S.pct[k]>0);
+  s[last]+=left;
+  return s;
+}
+function readIncome(){
+  const amount=num($('gross').value),raw=$('fee').value;
+  const fee=raw.includes('%')?Math.round(amount*Math.min(parseFloat(raw.replace(',','.'))||0,100)/100):num(raw);
+  const costs={fee};COST.forEach(k=>costs[k]=num($(k).value));
+  const net=amount-Object.values(costs).reduce((a,b)=>a+b,0);
+  return{amount,costs,net,split:split(net)};
+}
+function preview(){
+  const x=readIncome();
+  $('preview').innerHTML=`<div class="row"><b>Таза пайда</b><b class="${x.net<0?'down':'up'}">${fmt(x.net)}</b></div>`+
+    (x.net<0?'<small>Шығын табыстан көп: айырма күнделікті қалтадан алынады.</small>':P.map(k=>`<div class="row"><span>${F[k]} (${S.pct[k]}%)</span><span>${fmt(x.split[k])}</span></div>`).join(''));
+}
+function stats(prefix){
+  let inc=0,exp=0;
+  for(const o of S.ops){
+    if(!o.d.startsWith(prefix))continue;
+    if(o.type==='in'){inc+=o.amount;exp+=o.amount-o.net}
+    if(o.type==='out')exp+=o.amount;
+  }
+  return `<div class="row"><span>Табыс</span><b class="up">${fmt(inc)}</b></div><div class="row"><span>Шығын</span><b class="down">${fmt(exp)}</b></div><div class="row"><span>Айырма</span><b>${fmt(inc-exp)}</b></div>`;
+}
+function render(){
+  const b=balances(),keys=Object.keys(F),total=keys.reduce((a,k)=>a+b[k],0),pos=keys.reduce((a,k)=>a+Math.max(b[k],0),0);
+  $('total').textContent=fmt(total);
+  $('bar').innerHTML=keys.map(k=>b[k]>0?`<i style="width:${b[k]/pos*100}%;background:var(--${k})"></i>`:'').join('');
+  $('funds').innerHTML=keys.map(k=>`<div class="fund" style="--c:var(--${k})"><small>${F[k]}${S.pct[k]!==undefined?' '+S.pct[k]+'%':''}</small><b class="${b[k]<0?'down':''}">${fmt(b[k])}</b></div>`).join('');
+  $('day').innerHTML=stats(today());
+  $('month').innerHTML=stats(today().slice(0,7));
+  $('list').innerHTML=S.ops.slice(-30).reverse().map(o=>{
+    const title=o.type==='in'?esc(o.src)+', таза '+fmt(o.net):o.type==='out'?esc(o.note||'Шығын')+' ('+F[o.from]+')':F[o.from]+' → '+F[o.to];
+    const sign=o.type==='in'?'+':o.type==='out'?'−':'';
+    return `<div class="op"><div>${title}<br><small>${esc(o.d)}</small></div><div style="text-align:right"><b class="${o.type==='in'?'up':o.type==='out'?'down':''}">${sign}${fmt(o.amount)}</b><br><button data-del="${Number(o.id)}">Өшіру</button></div></div>`;
+  }).join('')||'<small>Әзірге бос. «+ Табыс» арқылы алғашқы соманы енгіз.</small>';
+  preview();
+}
+function tab(t){
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===t));
+  document.querySelectorAll('nav button').forEach(n=>n.classList.toggle('on',n.dataset.tab===t));
+  scrollTo(0,0);
+}
+function add(op){
+  S.ops.push({id:Date.now(),d:today(),...op});
+  if(!save()){S.ops.pop();return false}
+  render();return true;
+}
+function armed(btn,text){
+  if(btn.dataset.arm)return true;
+  const old=btn.textContent;btn.dataset.arm=1;btn.textContent=text;
+  setTimeout(()=>{delete btn.dataset.arm;btn.textContent=old},3000);
+  return false;
+}
+
+document.querySelector('nav').onclick=e=>{if(e.target.dataset.tab)tab(e.target.dataset.tab)};
+$('income').oninput=preview;
+$('addIn').onclick=()=>{
+  const x=readIncome();
+  if(!x.amount)return toast('Түскен соманы енгіз');
+  if(!add({type:'in',src:$('src').value,...x}))return;
+  ['gross','fee',...COST].forEach(k=>$(k).value='');
+  preview();tab('home');toast('Табыс сақталды');
+};
+$('addOut').onclick=e=>{
+  const amount=num($('sum').value),from=$('from').value;
+  if(!amount)return toast('Шығын сомасын енгіз');
+  if(amount>balances()[from]&&!armed(e.target,'Қорда ақша жетпейді. Бәрібір сақтау'))return;
+  if(!add({type:'out',amount,from,note:$('note').value.trim()}))return;
+  $('sum').value=$('note').value='';tab('home');toast('Шығын сақталды');
+};
+$('addTr').onclick=()=>{
+  const amount=num($('tSum').value),from=$('tFrom').value,to=$('tTo').value;
+  if(!amount)return toast('Ауыстыру сомасын енгіз');
+  if(from===to)return toast('Екі түрлі қорды таңда');
+  if(amount>balances()[from])return toast('Бұл қорда мұнша ақша жоқ');
+  if(!add({type:'tr',amount,from,to}))return;
+  $('tSum').value='';tab('home');toast('Ауыстырылды');
+};
+$('list').onclick=e=>{
+  const id=Number(e.target.dataset.del);
+  if(!id||!armed(e.target,'Растау'))return;
+  const prev=S.ops;S.ops=prev.filter(o=>o.id!==id);
+  if(!save())S.ops=prev;
+  render();
+};
+function fillPct(){
+  $('pcts').innerHTML=P.map(k=>`<div><label for="p_${k}">${F[k]}, %</label><input id="p_${k}" inputmode="numeric" value="${Number(S.pct[k])}"></div>`).join('');
+}
+$('savePct').onclick=()=>{
+  const p={};P.forEach(k=>p[k]=num($('p_'+k).value));
+  const sum=P.reduce((a,k)=>a+p[k],0);
+  if(sum!==100)return toast('Қосындысы 100% болуы керек, қазір '+sum+'%');
+  const prev=S.pct;S.pct=p;
+  if(!save()){S.pct=prev;return}
+  render();toast('Пайыздар сақталды');
+};
+$('exp').onclick=()=>{
+  const t=$('backup');t.value=JSON.stringify(S);t.select();
+  const manual=()=>toast('Мәтінді белгілеп, қолмен көшір');
+  try{navigator.clipboard.writeText(t.value).then(()=>toast('Көшірілді. Notes-қа қой.'),manual)}catch(e){manual()}
+};
+function restore(d){
+  if(!ready)return toast('Сәл күт');
+  const prev=S,was=broken;S=d;broken=false;
+  if(!save()){S=prev;broken=was;return}
+  fillPct();render();$('backup').value='';toast('Қалпына келтірілді');
+}
+$('imp').onclick=e=>{
+  let d;try{d=JSON.parse($('backup').value)}catch(x){}
+  if(!valid(d))return toast('Көшірме мәтіні дұрыс емес');
+  if(!armed(e.target,'Қазіргі дерек ауысады. Растау'))return;
+  restore(d);
+};
+const hosted=!!(window.claude&&window.claude.use);
+let dl=null;
+if(hosted)window.claude.use('downloads').then(x=>dl=x).catch(()=>{});
+$('fileExp').onclick=async()=>{
+  if(!ready||broken)return toast('Дерек дайын емес');
+  const filename='qarzhy-backup-'+today()+'.json';
+  const data=JSON.stringify({...S,balances:balances()},null,2);
+  if(dl){
+    try{await dl.save({filename,data});toast('Бэкап дайын. Files ішінде сақталғанын тексер.')}
+    catch(e){toast(e.code==='declined'?'Сақтау тоқтатылды':'Файл сақталмады. Мәтінмен көшір.')}
+  }else if(!hosted){
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+    a.download=filename;a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+  }else toast('Мұнда файл сақтау қолжетімсіз. Мәтінмен көшір.');
+};
+let pending=null;
+$('fileImp').onclick=()=>$('file').click();
+$('file').onchange=async()=>{
+  const f=$('file').files[0];$('file').value='';
+  pending=null;$('fileOk').hidden=true;
+  if(!f)return;
+  let d;try{d=JSON.parse(await f.text())}catch(e){}
+  if(!valid(d))return toast('Бұл файл бэкап емес немесе бүлінген');
+  delete d.balances;pending=d;
+  $('fileOk').textContent=`Растау: файлдағы ${d.ops.length} операция қазіргінің (${S.ops.length}) орнына жазылады`;
+  $('fileOk').hidden=false;
+};
+$('fileOk').onclick=()=>{if(pending)restore(pending);pending=null;$('fileOk').hidden=true};
+$('from').innerHTML=$('tFrom').innerHTML=$('tTo').innerHTML=Object.keys(F).map(k=>`<option value="${k}">${F[k]}</option>`).join('');
+$('from').value='wallet';$('tFrom').value='me';$('tTo').value='wallet';
+fillPct();render();load();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+</script>
+</body>
+</html>
